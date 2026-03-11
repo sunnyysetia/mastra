@@ -314,7 +314,7 @@ describe('ObservabilityStorageDuckDB', () => {
   describe('metrics', () => {
     beforeEach(async () => {
       // Insert sample metrics
-      await storage.batchRecordMetrics({
+      await storage.batchCreateMetrics({
         metrics: [
           {
             timestamp: new Date('2026-01-01T00:00:00Z'),
@@ -402,42 +402,17 @@ describe('ObservabilityStorageDuckDB', () => {
       expect(mainSeries.points.length).toBeGreaterThanOrEqual(1);
     });
 
-    it('getMetricHistogram returns bucket counts', async () => {
-      const result = await storage.getMetricHistogram({
-        name: 'mastra_agent_duration_ms',
-        bucketBoundaries: [0, 150, 300, 1000],
-      });
-      expect(result.boundaries).toEqual([0, 150, 300, 1000]);
-      // Buckets: [<0, 0-150, 150-300, 300-1000, ≥1000]
-      // values: 100 (bucket 1: 0-150), 200 (bucket 2: 150-300), 500 (bucket 3: 300-1000)
-      expect(result.counts).toHaveLength(5);
-      expect(result.counts[0]).toBe(0); // <0
-      expect(result.counts[1]).toBe(1); // 100
-      expect(result.counts[2]).toBe(1); // 200
-      expect(result.counts[3]).toBe(1); // 500
-      expect(result.counts[4]).toBe(0); // ≥1000
-      expect(result.count).toBe(3);
-      expect(result.sum).toBe(800);
-    });
-
     it('getMetricPercentiles returns percentile series', async () => {
       const result = await storage.getMetricPercentiles({
         name: 'mastra_agent_duration_ms',
         percentiles: [0.5, 0.99],
+        interval: '1h',
       });
       expect(result.series).toHaveLength(2);
       const p50 = result.series.find(s => s.percentile === 0.5);
       expect(p50).toBeDefined();
     });
 
-    it('getUsageReport groups by dimension', async () => {
-      const result = await storage.getUsageReport({
-        name: 'mastra_agent_duration_ms',
-        groupBy: ['entityName'],
-        aggregation: 'count',
-      });
-      expect(result.groups.length).toBeGreaterThanOrEqual(2);
-    });
   });
 
   // ==========================================================================
@@ -446,7 +421,7 @@ describe('ObservabilityStorageDuckDB', () => {
 
   describe('discovery', () => {
     beforeEach(async () => {
-      await storage.batchRecordMetrics({
+      await storage.batchCreateMetrics({
         metrics: [
           {
             timestamp: new Date(),
@@ -548,8 +523,8 @@ describe('ObservabilityStorageDuckDB', () => {
       expect(result.environments).toContain('production');
     });
 
-    it('getTraceTags returns distinct tags', async () => {
-      const result = await storage.getTraceTags({});
+    it('getTags returns distinct tags', async () => {
+      const result = await storage.getTags({});
       expect(result.tags).toContain('v1');
       expect(result.tags).toContain('experiment');
     });

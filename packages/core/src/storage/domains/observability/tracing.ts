@@ -2,24 +2,14 @@ import { z } from 'zod';
 import { scoreRowDataSchema } from '../../../evals/types';
 import { SpanType } from '../../../observability/types';
 import {
+  contextFields,
   dateRangeSchema,
   dbTimestamps,
-  entityIdField,
-  entityNameField,
-  entityTypeField,
-  environmentField,
-  organizationIdField,
+  metadataField,
   paginationArgsSchema,
   paginationInfoSchema,
-  requestIdField,
-  resourceIdField,
-  runIdField,
-  serviceNameField,
-  sessionIdField,
   sortDirectionSchema,
-  sourceField,
-  threadIdField,
-  userIdField,
+  tagsField,
 } from '../shared';
 // ============================================================================
 // Shared Identifier Fields (also re-exported from types.ts)
@@ -49,12 +39,9 @@ const createOmitKeys = <T extends z.ZodRawShape>(shape: T): { [K in keyof T]: tr
 const spanNameField = z.string().describe('Human-readable span name');
 const parentSpanIdField = z.string().describe('Parent span reference (null = root span)');
 const spanTypeField = z.nativeEnum(SpanType).describe('Span type (e.g., WORKFLOW_RUN, AGENT_RUN, TOOL_CALL, etc.)');
-const attributesField = z.record(z.unknown()).describe('Span-type specific attributes (e.g., model, tokens, tools)');
-const metadataField = z.record(z.unknown()).describe('User-defined metadata for custom filtering');
-const tagsField = z.array(z.string()).describe('Labels for filtering traces (only on the root span)');
-const scopeField = z
-  .record(z.unknown())
-  .describe('Arbitrary package/app version info (e.g., {"core": "1.0.0", "memory": "1.0.0", "gitSha": "abcd1234"})');
+const attributesField = z
+  .record(z.string(), z.unknown())
+  .describe('Span-type specific attributes (e.g., model, tokens, tools)');
 const linksField = z.array(z.unknown()).describe('References to related spans in other traces');
 const inputField = z.unknown().describe('Input data passed to the span');
 const outputField = z.unknown().describe('Output data returned from the span');
@@ -88,32 +75,11 @@ const hasChildErrorField = z
 
 /**
  * All optional fields shared between span records and trace filters.
+ * Built from contextFields (shared across all signals) plus span-specific metadata/tags.
  * Note: When filtering traces, these fields are matched against the root span.
  */
 const sharedFields = {
-  // Entity identification - first-class fields for filtering (e.g., agent, workflow, tool)
-  entityType: entityTypeField.nullish(),
-  entityId: entityIdField.nullish(),
-  entityName: entityNameField.nullish(),
-
-  // Identity & tenancy - for multi-tenant applications
-  userId: userIdField.nullish(),
-  organizationId: organizationIdField.nullish(),
-  resourceId: resourceIdField.nullish(),
-
-  // Correlation IDs - for linking related operations
-  runId: runIdField.nullish(),
-  sessionId: sessionIdField.nullish(),
-  threadId: threadIdField.nullish(),
-  requestId: requestIdField.nullish(),
-
-  // Deployment context - these fields only exist on the root span
-  environment: environmentField.nullish(),
-  source: sourceField.nullish(),
-  serviceName: serviceNameField.nullish(),
-  scope: scopeField.nullish(),
-
-  // Filterable data - user-defined metadata and tags (tags only on root span)
+  ...contextFields,
   metadata: metadataField.nullish(),
   tags: tagsField.nullish(),
 } as const;
@@ -164,6 +130,7 @@ export const spanRecordSchema = z
     output: outputField.nullish(),
     error: errorField.nullish(),
     endedAt: endedAtField.nullish(),
+    requestContext: z.record(z.string(), z.unknown()).nullish().describe('Request context data'),
 
     // Database timestamps
     ...dbTimestamps,
@@ -368,8 +335,10 @@ export const tracesOrderBySchema = z
 export const listTracesArgsSchema = z
   .object({
     filters: tracesFilterSchema.optional().describe('Optional filters to apply'),
-    pagination: paginationArgsSchema.default({}).describe('Pagination settings'),
-    orderBy: tracesOrderBySchema.default({}).describe('Ordering configuration (defaults to startedAt desc)'),
+    pagination: paginationArgsSchema.default({ page: 0, perPage: 10 }).describe('Pagination settings'),
+    orderBy: tracesOrderBySchema
+      .default({ field: 'startedAt', direction: 'DESC' })
+      .describe('Ordering configuration (defaults to startedAt desc)'),
   })
   .describe('Arguments for listing traces');
 

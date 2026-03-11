@@ -1,12 +1,12 @@
-import type { CreateScoreArgs, ListScoresArgs, ListScoresResponse } from '@mastra/core/storage';
-import type { DuckDBConnection } from '../../db/index.js';
-import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters.js';
-import { v, jsonV, toDate, parseJson } from './helpers.js';
+import type { BatchCreateScoresArgs, CreateScoreArgs, ListScoresArgs, ListScoresResponse } from '@mastra/core/storage';
+import type { DuckDBConnection } from '../../db/index';
+import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters';
+import { v, jsonV, toDate, parseJson } from './helpers';
 
 export async function createScore(db: DuckDBConnection, args: CreateScoreArgs): Promise<void> {
   const s = args.score;
   await db.execute(
-    `INSERT INTO score_events (timestamp, traceId, spanId, scorerName, score, reason, experimentId, metadata)
+    `INSERT INTO score_events (timestamp, traceId, spanId, scorerName, score, reason, experimentId, scoreTraceId, metadata)
      VALUES (${[
        v(s.timestamp),
        v(s.traceId),
@@ -15,16 +15,41 @@ export async function createScore(db: DuckDBConnection, args: CreateScoreArgs): 
        v(s.score),
        v(s.reason ?? null),
        v(s.experimentId ?? null),
+       v(s.scoreTraceId ?? null),
        jsonV(s.metadata),
      ].join(', ')})`,
   );
 }
 
+export async function batchCreateScores(db: DuckDBConnection, args: BatchCreateScoresArgs): Promise<void> {
+  if (args.scores.length === 0) return;
+
+  const tuples = args.scores.map(
+    s =>
+      `(${[
+        v(s.timestamp),
+        v(s.traceId),
+        v(s.spanId ?? null),
+        v(s.scorerName),
+        v(s.score),
+        v(s.reason ?? null),
+        v(s.experimentId ?? null),
+        v(s.scoreTraceId ?? null),
+        jsonV(s.metadata),
+      ].join(', ')})`,
+  );
+
+  await db.execute(
+    `INSERT INTO score_events (timestamp, traceId, spanId, scorerName, score, reason, experimentId, scoreTraceId, metadata)
+     VALUES ${tuples.join(',\n       ')}`,
+  );
+}
+
 export async function listScores(db: DuckDBConnection, args: ListScoresArgs): Promise<ListScoresResponse> {
   const filters = args.filters ?? {};
-  const page = args.pagination?.page ?? 0;
-  const perPage = args.pagination?.perPage ?? 10;
-  const orderBy = { field: args.orderBy?.field ?? 'timestamp', direction: args.orderBy?.direction ?? 'DESC' };
+  const page = Number(args.pagination?.page ?? 0);
+  const perPage = Number(args.pagination?.perPage ?? 10);
+  const orderBy = { field: args.orderBy?.field ?? 'timestamp', direction: args.orderBy?.direction ?? 'DESC' } as const;
 
   const { clause: filterClause, params: filterParams } = buildWhereClause(filters as Record<string, unknown>);
   const orderByClause = buildOrderByClause(orderBy);
@@ -51,6 +76,7 @@ export async function listScores(db: DuckDBConnection, args: ListScoresArgs): Pr
       score: Number(r.score),
       reason: (r.reason as string) ?? null,
       experimentId: (r.experimentId as string) ?? null,
+      scoreTraceId: (r.scoreTraceId as string) ?? null,
       metadata: parseJson(r.metadata) as Record<string, unknown> | null,
       createdAt: toDate(r.timestamp),
       updatedAt: null,

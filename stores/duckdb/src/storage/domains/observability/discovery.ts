@@ -7,10 +7,10 @@ import type {
   GetServiceNamesResponse,
   GetEnvironmentsArgs,
   GetEnvironmentsResponse,
-  GetTraceTagsArgs,
-  GetTraceTagsResponse,
+  GetTagsArgs,
+  GetTagsResponse,
 } from '@mastra/core/storage';
-import type { DuckDBConnection } from '../../db/index.js';
+import type { DuckDBConnection } from '../../db/index';
 
 export async function getEntityTypes(db: DuckDBConnection, _args: GetEntityTypesArgs): Promise<GetEntityTypesResponse> {
   const rows = await db.query<{ entityType: string }>(
@@ -55,7 +55,7 @@ export async function getEnvironments(
   return { environments: rows.map(r => r.environment) };
 }
 
-export async function getTraceTags(db: DuckDBConnection, args: GetTraceTagsArgs): Promise<GetTraceTagsResponse> {
+export async function getTags(db: DuckDBConnection, args: GetTagsArgs): Promise<GetTagsResponse> {
   const conditions = [`tags IS NOT NULL`];
   const params: unknown[] = [];
 

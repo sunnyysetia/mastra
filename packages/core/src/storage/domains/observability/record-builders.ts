@@ -119,6 +119,9 @@ export function buildCreateSpanRecord(span: AnyExportedSpan): CreateSpanRecord {
     error: span.errorInfo ?? null,
     isEvent: span.isEvent,
 
+    // Request context
+    requestContext: span.requestContext ?? null,
+
     // Timestamps
     startedAt: span.startTime,
     endedAt: span.endTime ?? null,
@@ -213,6 +216,7 @@ export function buildScoreRecord(event: ScoreEvent): CreateScoreRecord {
     score: s.score,
     reason: s.reason ?? null,
     experimentId: s.experimentId ?? null,
+    scoreTraceId: s.scoreTraceId ?? null,
     metadata: s.metadata ?? null,
   };
 }

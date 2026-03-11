@@ -948,7 +948,7 @@ describe('DefaultExporter', () => {
           type: 'metric',
           metric: {
             timestamp: new Date('2026-01-01T00:00:00Z'),
-            name: 'mastra_agent_runs_started',
+            name: 'mastra_agent_duration_ms',
             value: 1,
             labels: {
               entity_type: 'agent',
@@ -967,7 +967,7 @@ describe('DefaultExporter', () => {
         expect(mockObservabilityStore.batchCreateMetrics).toHaveBeenCalledWith({
           metrics: [
             expect.objectContaining({
-              name: 'mastra_agent_runs_started',
+              name: 'mastra_agent_duration_ms',
               value: 1,
               entityType: EntityType.AGENT,
               entityName: 'my-agent',

@@ -1,14 +1,10 @@
 import { z } from 'zod';
 import {
-  dateRangeSchema,
-  environmentField,
+  commonFilterFields,
   experimentIdField,
-  organizationIdField,
   paginationArgsSchema,
   paginationInfoSchema,
-  serviceNameField,
   sortDirectionSchema,
-  userIdField,
 } from '../shared';
 import { spanIdField, traceIdField } from './tracing';
 
@@ -42,8 +38,11 @@ export const scoreRecordSchema = z
     reason: scoreReasonField.nullish(),
     experimentId: experimentIdField.nullish(),
 
+    /** Trace ID of the scoring run (links to trace that generated this score) */
+    scoreTraceId: z.string().nullish().describe('Trace ID of the scoring run for debugging score generation'),
+
     // User-defined metadata (context fields stored here)
-    metadata: z.record(z.unknown()).nullish().describe('User-defined metadata'),
+    metadata: z.record(z.string(), z.unknown()).nullish().describe('User-defined metadata'),
   })
   .describe('Score record as stored in the database');
 
@@ -63,8 +62,9 @@ export const scoreInputSchema = z
     scorerName: scorerNameField,
     score: scoreValueField,
     reason: scoreReasonField.optional(),
-    metadata: z.record(z.unknown()).optional().describe('Additional scorer-specific metadata'),
+    metadata: z.record(z.string(), z.unknown()).optional().describe('Additional scorer-specific metadata'),
     experimentId: experimentIdField.optional(),
+    scoreTraceId: z.string().optional().describe('Trace ID of the scoring run for debugging score generation'),
   })
   .describe('User-provided score input');
 
@@ -108,27 +108,13 @@ export type BatchCreateScoresArgs = z.infer<typeof batchCreateScoresArgsSchema>;
 /** Schema for filtering scores in list queries */
 export const scoresFilterSchema = z
   .object({
-    // Date range
-    timestamp: dateRangeSchema.optional().describe('Filter by score timestamp range'),
+    ...commonFilterFields,
 
-    // Target filters
-    traceId: z.string().optional().describe('Filter by trace ID'),
-    spanId: z.string().optional().describe('Filter by span ID'),
-
-    // Score filters
+    // Score-specific filters
     scorerName: z
       .union([z.string(), z.array(z.string())])
       .optional()
       .describe('Filter by scorer name(s)'),
-    experimentId: z.string().optional().describe('Filter by experiment or eval run identifier'),
-
-    // Multi-tenancy filters
-    organizationId: organizationIdField.optional(),
-    userId: userIdField.optional(),
-
-    // Environment filters
-    serviceName: serviceNameField.optional(),
-    environment: environmentField.optional(),
   })
   .describe('Filters for querying scores');
 
@@ -156,8 +142,10 @@ export const scoresOrderBySchema = z
 export const listScoresArgsSchema = z
   .object({
     filters: scoresFilterSchema.optional().describe('Optional filters to apply'),
-    pagination: paginationArgsSchema.default({}).describe('Pagination settings'),
-    orderBy: scoresOrderBySchema.default({}).describe('Ordering configuration (defaults to timestamp desc)'),
+    pagination: paginationArgsSchema.default({ page: 0, perPage: 10 }).describe('Pagination settings'),
+    orderBy: scoresOrderBySchema
+      .default({ field: 'timestamp', direction: 'DESC' })
+      .describe('Ordering configuration (defaults to timestamp desc)'),
   })
   .describe('Arguments for listing scores');
 

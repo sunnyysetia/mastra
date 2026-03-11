@@ -1,24 +1,34 @@
 /**
  * DDL statements for DuckDB observability tables.
  * All tables use append-only patterns with a single `timestamp` column.
+ *
+ * Column ordering convention:
+ *   1. Event metadata (eventType, timestamp)
+ *   2. IDs (trace, span, experiment, resource, run, session, etc.)
+ *   3. Entity hierarchy (entity, parent, root)
+ *   4. Context (user, org, environment, service, source)
+ *   5. Domain-specific scalar fields
+ *   6. JSON fields (attributes, metadata, tags, input/output, etc.)
  */
 
 export const SPAN_EVENTS_DDL = `
 CREATE TABLE IF NOT EXISTS span_events (
+  -- Event metadata
   eventType VARCHAR NOT NULL,
   timestamp TIMESTAMP NOT NULL,
+
+  -- IDs
   traceId VARCHAR NOT NULL,
   spanId VARCHAR NOT NULL,
   parentSpanId VARCHAR,
-  name VARCHAR,
-  spanType VARCHAR,
-  isEvent BOOLEAN,
-  startedAt TIMESTAMP,
-  endedAt TIMESTAMP,
   experimentId VARCHAR,
+
+  -- Entity
   entityType VARCHAR,
   entityId VARCHAR,
   entityName VARCHAR,
+
+  -- Context
   userId VARCHAR,
   organizationId VARCHAR,
   resourceId VARCHAR,
@@ -29,6 +39,15 @@ CREATE TABLE IF NOT EXISTS span_events (
   environment VARCHAR,
   source VARCHAR,
   serviceName VARCHAR,
+  requestContext JSON,
+
+  -- Span-specific scalars
+  name VARCHAR,
+  spanType VARCHAR,
+  isEvent BOOLEAN,
+  endedAt TIMESTAMP,
+
+  -- JSON fields
   attributes JSON,
   metadata JSON,
   tags JSON,
@@ -41,12 +60,15 @@ CREATE TABLE IF NOT EXISTS span_events (
 
 export const METRIC_EVENTS_DDL = `
 CREATE TABLE IF NOT EXISTS metric_events (
+  -- Event metadata
   timestamp TIMESTAMP NOT NULL,
-  name VARCHAR NOT NULL,
-  value DOUBLE NOT NULL,
-  labels JSON DEFAULT '{}',
+
+  -- IDs
   traceId VARCHAR,
   spanId VARCHAR,
+  experimentId VARCHAR,
+
+  -- Entity hierarchy
   entityType VARCHAR,
   entityId VARCHAR,
   entityName VARCHAR,
@@ -56,6 +78,8 @@ CREATE TABLE IF NOT EXISTS metric_events (
   rootEntityType VARCHAR,
   rootEntityId VARCHAR,
   rootEntityName VARCHAR,
+
+  -- Context
   userId VARCHAR,
   organizationId VARCHAR,
   resourceId VARCHAR,
@@ -66,19 +90,28 @@ CREATE TABLE IF NOT EXISTS metric_events (
   environment VARCHAR,
   source VARCHAR,
   serviceName VARCHAR,
-  experimentId VARCHAR,
+
+  -- Metric-specific scalars
+  name VARCHAR NOT NULL,
+  value DOUBLE NOT NULL,
+
+  -- JSON fields
+  labels JSON,
   metadata JSON,
   scope JSON
 )`;
 
 export const LOG_EVENTS_DDL = `
 CREATE TABLE IF NOT EXISTS log_events (
+  -- Event metadata
   timestamp TIMESTAMP NOT NULL,
-  level VARCHAR NOT NULL,
-  message VARCHAR NOT NULL,
-  data JSON,
+
+  -- IDs
   traceId VARCHAR,
   spanId VARCHAR,
+  experimentId VARCHAR,
+
+  -- Entity hierarchy
   entityType VARCHAR,
   entityId VARCHAR,
   entityName VARCHAR,
@@ -88,6 +121,8 @@ CREATE TABLE IF NOT EXISTS log_events (
   rootEntityType VARCHAR,
   rootEntityId VARCHAR,
   rootEntityName VARCHAR,
+
+  -- Context
   userId VARCHAR,
   organizationId VARCHAR,
   resourceId VARCHAR,
@@ -98,7 +133,13 @@ CREATE TABLE IF NOT EXISTS log_events (
   environment VARCHAR,
   source VARCHAR,
   serviceName VARCHAR,
-  experimentId VARCHAR,
+
+  -- Log-specific scalars
+  level VARCHAR NOT NULL,
+  message VARCHAR NOT NULL,
+
+  -- JSON fields
+  data JSON,
   tags JSON,
   metadata JSON,
   scope JSON
@@ -106,26 +147,41 @@ CREATE TABLE IF NOT EXISTS log_events (
 
 export const SCORE_EVENTS_DDL = `
 CREATE TABLE IF NOT EXISTS score_events (
+  -- Event metadata
   timestamp TIMESTAMP NOT NULL,
+
+  -- IDs
   traceId VARCHAR NOT NULL,
   spanId VARCHAR,
+  experimentId VARCHAR,
+  scoreTraceId VARCHAR,
+
+  -- Score-specific scalars
   scorerName VARCHAR NOT NULL,
   score DOUBLE NOT NULL,
   reason VARCHAR,
-  experimentId VARCHAR,
+
+  -- JSON fields
   metadata JSON
 )`;
 
 export const FEEDBACK_EVENTS_DDL = `
 CREATE TABLE IF NOT EXISTS feedback_events (
+  -- Event metadata
   timestamp TIMESTAMP NOT NULL,
+
+  -- IDs
   traceId VARCHAR NOT NULL,
   spanId VARCHAR,
+  experimentId VARCHAR,
+
+  -- Feedback-specific scalars
   source VARCHAR NOT NULL,
   feedbackType VARCHAR NOT NULL,
   value VARCHAR NOT NULL,
   comment VARCHAR,
-  experimentId VARCHAR,
+
+  -- JSON fields
   metadata JSON
 )`;
 

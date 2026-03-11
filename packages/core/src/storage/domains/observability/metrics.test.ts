@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getMetricNamesArgsSchema,
+  getMetricLabelKeysArgsSchema,
+  getLabelValuesArgsSchema,
+  getEntityTypesArgsSchema,
+  getEntityNamesArgsSchema,
+  getTagsArgsSchema,
+} from './discovery';
+import {
   aggregationIntervalSchema,
   aggregationTypeSchema,
   batchRecordMetricsArgsSchema,
@@ -8,15 +16,7 @@ import {
   getMetricAggregateResponseSchema,
   getMetricBreakdownArgsSchema,
   getMetricTimeSeriesArgsSchema,
-  getMetricHistogramArgsSchema,
   getMetricPercentilesArgsSchema,
-  getUsageReportArgsSchema,
-  getMetricNamesArgsSchema,
-  getMetricLabelKeysArgsSchema,
-  getLabelValuesArgsSchema,
-  getEntityTypesArgsSchema,
-  getEntityNamesArgsSchema,
-  getTraceTagsArgsSchema,
   metricInputSchema,
   metricRecordSchema,
   metricsAggregationSchema,
@@ -46,7 +46,7 @@ describe('Metric Schemas', () => {
       const record = metricRecordSchema.parse({
         id: 'metric-2',
         timestamp: now,
-        name: 'mastra_tool_calls_started',
+        name: 'mastra_tool_duration_ms',
         value: 1,
         createdAt: now,
         updatedAt: null,
@@ -86,11 +86,11 @@ describe('Metric Schemas', () => {
   describe('metricInputSchema', () => {
     it('accepts valid user input', () => {
       const input = metricInputSchema.parse({
-        name: 'mastra_agent_runs_started',
+        name: 'mastra_agent_duration_ms',
         value: 1,
         labels: { agent: 'testAgent' },
       });
-      expect(input.name).toBe('mastra_agent_runs_started');
+      expect(input.name).toBe('mastra_agent_duration_ms');
     });
 
     it('accepts minimal input without labels', () => {
@@ -174,8 +174,8 @@ describe('Metric Schemas', () => {
     });
 
     it('accepts single name as string', () => {
-      const filter = metricsFilterSchema.parse({ name: 'mastra_agent_runs_started' });
-      expect(filter.name).toBe('mastra_agent_runs_started');
+      const filter = metricsFilterSchema.parse({ name: 'mastra_agent_duration_ms' });
+      expect(filter.name).toBe('mastra_agent_duration_ms');
     });
 
     it('accepts empty filter', () => {
@@ -223,14 +223,6 @@ describe('Metric Schemas', () => {
       expect(args.interval).toBe('1h');
     });
 
-    it('getMetricHistogramArgsSchema validates', () => {
-      const args = getMetricHistogramArgsSchema.parse({
-        name: 'test',
-        bucketBoundaries: [0, 100, 500, 1000],
-      });
-      expect(args.bucketBoundaries).toHaveLength(4);
-    });
-
     it('getMetricPercentilesArgsSchema validates', () => {
       const args = getMetricPercentilesArgsSchema.parse({
         name: 'test',
@@ -240,14 +232,6 @@ describe('Metric Schemas', () => {
       expect(args.percentiles).toHaveLength(3);
     });
 
-    it('getUsageReportArgsSchema validates', () => {
-      const args = getUsageReportArgsSchema.parse({
-        name: 'test',
-        groupBy: ['userId'],
-        aggregation: 'sum',
-      });
-      expect(args.groupBy).toEqual(['userId']);
-    });
   });
 
   describe('Discovery schemas', () => {
@@ -276,8 +260,8 @@ describe('Metric Schemas', () => {
       expect(args.entityType).toBe('agent');
     });
 
-    it('getTraceTagsArgsSchema validates', () => {
-      const args = getTraceTagsArgsSchema.parse({ entityType: 'agent' });
+    it('getTagsArgsSchema validates', () => {
+      const args = getTagsArgsSchema.parse({ entityType: 'agent' });
       expect(args.entityType).toBe('agent');
     });
   });

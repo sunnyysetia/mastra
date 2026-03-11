@@ -10,6 +10,40 @@ import type {
   PaginationInfo,
   ScoreTracesRequest,
   ScoreTracesResponse,
+  // Logs
+  ListLogsArgs,
+  ListLogsResponse,
+  // Scores (observability)
+  ListScoresArgs as ObsListScoresArgs,
+  ListScoresResponse as ObsListScoresResponse,
+  CreateScoreRecord,
+  // Feedback
+  ListFeedbackArgs,
+  ListFeedbackResponse,
+  CreateFeedbackRecord,
+  // Metrics OLAP
+  GetMetricAggregateArgs,
+  GetMetricAggregateResponse,
+  GetMetricBreakdownArgs,
+  GetMetricBreakdownResponse,
+  GetMetricTimeSeriesArgs,
+  GetMetricTimeSeriesResponse,
+  GetMetricPercentilesArgs,
+  GetMetricPercentilesResponse,
+  // Discovery
+  GetMetricNamesArgs,
+  GetMetricNamesResponse,
+  GetMetricLabelKeysArgs,
+  GetMetricLabelKeysResponse,
+  GetLabelValuesArgs,
+  GetLabelValuesResponse,
+  GetEntityTypesResponse,
+  GetEntityNamesArgs,
+  GetEntityNamesResponse,
+  GetServiceNamesResponse,
+  GetEnvironmentsResponse,
+  GetTagsArgs,
+  GetTagsResponse,
 } from '@mastra/core/storage';
 import type { ClientOptions } from '../types';
 import { toQueryParams } from '../utils';
@@ -65,6 +99,10 @@ export class Observability extends BaseResource {
   constructor(options: ClientOptions) {
     super(options);
   }
+
+  // --------------------------------------------------------------------------
+  // Traces
+  // --------------------------------------------------------------------------
 
   /**
    * Retrieves a specific trace by ID
@@ -153,5 +191,170 @@ export class Observability extends BaseResource {
       method: 'POST',
       body: { ...params },
     });
+  }
+
+  // --------------------------------------------------------------------------
+  // Logs
+  // --------------------------------------------------------------------------
+
+  /**
+   * Retrieves a paginated list of logs with optional filtering and sorting.
+   */
+  listLogs(params: ListLogsArgs = {}): Promise<ListLogsResponse> {
+    const queryString = toQueryParams(params, ['filters', 'pagination', 'orderBy']);
+    return this.request(`/observability/logs${queryString ? `?${queryString}` : ''}`);
+  }
+
+  // --------------------------------------------------------------------------
+  // Scores (observability storage)
+  // --------------------------------------------------------------------------
+
+  /**
+   * Retrieves a paginated list of scores with optional filtering and sorting.
+   */
+  listObsScores(params: ObsListScoresArgs = {}): Promise<ObsListScoresResponse> {
+    const queryString = toQueryParams(params, ['filters', 'pagination', 'orderBy']);
+    return this.request(`/observability/scores${queryString ? `?${queryString}` : ''}`);
+  }
+
+  /**
+   * Creates a single score record in the observability store.
+   */
+  createScore(score: CreateScoreRecord): Promise<{ success: boolean }> {
+    return this.request(`/observability/scores`, {
+      method: 'POST',
+      body: { score },
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Feedback
+  // --------------------------------------------------------------------------
+
+  /**
+   * Retrieves a paginated list of feedback with optional filtering and sorting.
+   */
+  listFeedback(params: ListFeedbackArgs = {}): Promise<ListFeedbackResponse> {
+    const queryString = toQueryParams(params, ['filters', 'pagination', 'orderBy']);
+    return this.request(`/observability/feedback${queryString ? `?${queryString}` : ''}`);
+  }
+
+  /**
+   * Creates a single feedback record in the observability store.
+   */
+  createFeedback(feedback: CreateFeedbackRecord): Promise<{ success: boolean }> {
+    return this.request(`/observability/feedback`, {
+      method: 'POST',
+      body: { feedback },
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Metrics OLAP
+  // --------------------------------------------------------------------------
+
+  /**
+   * Returns an aggregated metric value with optional period-over-period comparison.
+   */
+  getMetricAggregate(params: GetMetricAggregateArgs): Promise<GetMetricAggregateResponse> {
+    return this.request(`/observability/metrics/aggregate`, {
+      method: 'POST',
+      body: params,
+    });
+  }
+
+  /**
+   * Returns metric values grouped by specified dimensions.
+   */
+  getMetricBreakdown(params: GetMetricBreakdownArgs): Promise<GetMetricBreakdownResponse> {
+    return this.request(`/observability/metrics/breakdown`, {
+      method: 'POST',
+      body: params,
+    });
+  }
+
+  /**
+   * Returns metric values bucketed by time interval with optional grouping.
+   */
+  getMetricTimeSeries(params: GetMetricTimeSeriesArgs): Promise<GetMetricTimeSeriesResponse> {
+    return this.request(`/observability/metrics/timeseries`, {
+      method: 'POST',
+      body: params,
+    });
+  }
+
+  /**
+   * Returns percentile values for a metric bucketed by time interval.
+   */
+  getMetricPercentiles(params: GetMetricPercentilesArgs): Promise<GetMetricPercentilesResponse> {
+    return this.request(`/observability/metrics/percentiles`, {
+      method: 'POST',
+      body: params,
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Discovery
+  // --------------------------------------------------------------------------
+
+  /**
+   * Returns distinct metric names with optional prefix filtering.
+   */
+  getMetricNames(params: GetMetricNamesArgs = {}): Promise<GetMetricNamesResponse> {
+    const queryString = toQueryParams(params);
+    return this.request(`/observability/discovery/metric-names${queryString ? `?${queryString}` : ''}`);
+  }
+
+  /**
+   * Returns distinct label keys for a given metric.
+   */
+  getMetricLabelKeys(metricName: string): Promise<GetMetricLabelKeysResponse> {
+    const queryString = toQueryParams({ metricName });
+    return this.request(`/observability/discovery/metric-label-keys?${queryString}`);
+  }
+
+  /**
+   * Returns distinct values for a given metric label key.
+   */
+  getLabelValues(params: GetLabelValuesArgs): Promise<GetLabelValuesResponse> {
+    const queryString = toQueryParams(params);
+    return this.request(`/observability/discovery/label-values?${queryString}`);
+  }
+
+  /**
+   * Returns distinct entity types from observability data.
+   */
+  getEntityTypes(): Promise<GetEntityTypesResponse> {
+    return this.request(`/observability/discovery/entity-types`);
+  }
+
+  /**
+   * Returns distinct entity names with optional type filtering.
+   */
+  getEntityNames(params: GetEntityNamesArgs = {}): Promise<GetEntityNamesResponse> {
+    const queryString = toQueryParams(params);
+    return this.request(`/observability/discovery/entity-names${queryString ? `?${queryString}` : ''}`);
+  }
+
+  /**
+   * Returns distinct service names from observability data.
+   */
+  getServiceNames(): Promise<GetServiceNamesResponse> {
+    return this.request(`/observability/discovery/service-names`);
+  }
+
+  /**
+   * Returns distinct environments from observability data.
+   */
+  getEnvironments(): Promise<GetEnvironmentsResponse> {
+    return this.request(`/observability/discovery/environments`);
+  }
+
+  /**
+   * Returns distinct tags with optional entity type filtering.
+   */
+  getTags(params: GetTagsArgs = {}): Promise<GetTagsResponse> {
+    const queryString = toQueryParams(params);
+    return this.request(`/observability/discovery/tags${queryString ? `?${queryString}` : ''}`);
   }
 }

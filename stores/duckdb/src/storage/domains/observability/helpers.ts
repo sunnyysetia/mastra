@@ -1,5 +1,5 @@
 import type { SpanRecord } from '@mastra/core/storage';
-import { DuckDBConnection } from '../../db/index.js';
+import { DuckDBConnection } from '../../db/index';
 
 export const v = DuckDBConnection.sqlValue;
 
@@ -69,6 +69,7 @@ export function rowToSpanRecord(row: Record<string, unknown>): SpanRecord {
     input: parseJson(row.input) as Record<string, unknown> | null,
     output: parseJson(row.output) as Record<string, unknown> | null,
     error: parseJson(row.error) as Record<string, unknown> | null,
+    requestContext: parseJson(row.requestContext) as Record<string, unknown> | null,
     createdAt: toDate(row.startedAt),
     updatedAt: null,
   };

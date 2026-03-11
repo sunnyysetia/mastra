@@ -1,7 +1,7 @@
 import type { BatchCreateLogsArgs, ListLogsArgs, ListLogsResponse } from '@mastra/core/storage';
-import type { DuckDBConnection } from '../../db/index.js';
-import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters.js';
-import { v, jsonV, toDate, parseJson, parseJsonArray } from './helpers.js';
+import type { DuckDBConnection } from '../../db/index';
+import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters';
+import { v, jsonV, toDate, parseJson, parseJsonArray } from './helpers';
 
 const COLUMNS = [
   'timestamp',
@@ -115,9 +115,9 @@ export async function batchCreateLogs(db: DuckDBConnection, args: BatchCreateLog
 
 export async function listLogs(db: DuckDBConnection, args: ListLogsArgs): Promise<ListLogsResponse> {
   const filters = args.filters ?? {};
-  const page = args.pagination?.page ?? 0;
-  const perPage = args.pagination?.perPage ?? 10;
-  const orderBy = { field: args.orderBy?.field ?? 'timestamp', direction: args.orderBy?.direction ?? 'DESC' };
+  const page = Number(args.pagination?.page ?? 0);
+  const perPage = Number(args.pagination?.perPage ?? 10);
+  const orderBy = { field: args.orderBy?.field ?? 'timestamp', direction: args.orderBy?.direction ?? 'DESC' } as const;
 
   const { clause: filterClause, params: filterParams } = buildWhereClause(filters as Record<string, unknown>);
   const orderByClause = buildOrderByClause(orderBy);

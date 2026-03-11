@@ -3,25 +3,6 @@ import { StorageDomain } from '../base';
 import type { BatchCreateFeedbackArgs, CreateFeedbackArgs, ListFeedbackArgs, ListFeedbackResponse } from './feedback';
 import type { BatchCreateLogsArgs, ListLogsArgs, ListLogsResponse } from './logs';
 import type {
-  BatchCreateMetricsArgs,
-  GetMetricAggregateArgs,
-  GetMetricAggregateResponse,
-  GetMetricBreakdownArgs,
-  GetMetricBreakdownResponse,
-  GetMetricTimeSeriesArgs,
-  GetMetricTimeSeriesResponse,
-  GetMetricHistogramArgs,
-  GetMetricHistogramResponse,
-  GetMetricPercentilesArgs,
-  GetMetricPercentilesResponse,
-  GetUsageReportArgs,
-  GetUsageReportResponse,
-  GetMetricNamesArgs,
-  GetMetricNamesResponse,
-  GetMetricLabelKeysArgs,
-  GetMetricLabelKeysResponse,
-  GetLabelValuesArgs,
-  GetLabelValuesResponse,
   GetEntityTypesArgs,
   GetEntityTypesResponse,
   GetEntityNamesArgs,
@@ -30,8 +11,25 @@ import type {
   GetServiceNamesResponse,
   GetEnvironmentsArgs,
   GetEnvironmentsResponse,
-  GetTraceTagsArgs,
-  GetTraceTagsResponse,
+  GetTagsArgs,
+  GetTagsResponse,
+  GetMetricNamesArgs,
+  GetMetricNamesResponse,
+  GetMetricLabelKeysArgs,
+  GetMetricLabelKeysResponse,
+  GetLabelValuesArgs,
+  GetLabelValuesResponse,
+} from './discovery';
+import type {
+  BatchCreateMetricsArgs,
+  GetMetricAggregateArgs,
+  GetMetricAggregateResponse,
+  GetMetricBreakdownArgs,
+  GetMetricBreakdownResponse,
+  GetMetricTimeSeriesArgs,
+  GetMetricTimeSeriesResponse,
+  GetMetricPercentilesArgs,
+  GetMetricPercentilesResponse,
 } from './metrics';
 import type { BatchCreateScoresArgs, CreateScoreArgs, ListScoresArgs, ListScoresResponse } from './scores';
 import type {
@@ -276,30 +274,12 @@ export class ObservabilityStorage extends StorageDomain {
     });
   }
 
-  async getMetricHistogram(_args: GetMetricHistogramArgs): Promise<GetMetricHistogramResponse> {
-    throw new MastraError({
-      id: 'OBSERVABILITY_STORAGE_GET_METRIC_HISTOGRAM_NOT_IMPLEMENTED',
-      domain: ErrorDomain.MASTRA_OBSERVABILITY,
-      category: ErrorCategory.SYSTEM,
-      text: 'This storage provider does not support metric histograms',
-    });
-  }
-
   async getMetricPercentiles(_args: GetMetricPercentilesArgs): Promise<GetMetricPercentilesResponse> {
     throw new MastraError({
       id: 'OBSERVABILITY_STORAGE_GET_METRIC_PERCENTILES_NOT_IMPLEMENTED',
       domain: ErrorDomain.MASTRA_OBSERVABILITY,
       category: ErrorCategory.SYSTEM,
       text: 'This storage provider does not support metric percentiles',
-    });
-  }
-
-  async getUsageReport(_args: GetUsageReportArgs): Promise<GetUsageReportResponse> {
-    throw new MastraError({
-      id: 'OBSERVABILITY_STORAGE_GET_USAGE_REPORT_NOT_IMPLEMENTED',
-      domain: ErrorDomain.MASTRA_OBSERVABILITY,
-      category: ErrorCategory.SYSTEM,
-      text: 'This storage provider does not support usage reports',
     });
   }
 
@@ -370,12 +350,12 @@ export class ObservabilityStorage extends StorageDomain {
     });
   }
 
-  async getTraceTags(_args: GetTraceTagsArgs): Promise<GetTraceTagsResponse> {
+  async getTags(_args: GetTagsArgs): Promise<GetTagsResponse> {
     throw new MastraError({
-      id: 'OBSERVABILITY_STORAGE_GET_TRACE_TAGS_NOT_IMPLEMENTED',
+      id: 'OBSERVABILITY_STORAGE_GET_TAGS_NOT_IMPLEMENTED',
       domain: ErrorDomain.MASTRA_OBSERVABILITY,
       category: ErrorCategory.SYSTEM,
-      text: 'This storage provider does not support trace tag discovery',
+      text: 'This storage provider does not support tag discovery',
     });
   }
 

@@ -6,7 +6,7 @@
  * No external server required - runs in-process.
  */
 
-export { DuckDBVector } from './vector/index.js';
-export type { DuckDBVectorConfig, DuckDBVectorFilter } from './vector/types.js';
-export { DuckDBConnection, ObservabilityStorageDuckDB } from './storage/index.js';
-export type { DuckDBStorageConfig, ObservabilityDuckDBConfig } from './storage/index.js';
+export { DuckDBVector } from './vector/index';
+export type { DuckDBVectorConfig, DuckDBVectorFilter } from './vector/types';
+export { DuckDBConnection, ObservabilityStorageDuckDB } from './storage/index';
+export type { DuckDBStorageConfig, ObservabilityDuckDBConfig } from './storage/index';

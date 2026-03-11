@@ -102,3 +102,73 @@ export const rootEntityNameField = z.string().describe('Name of the root entity'
 
 // Experimentation
 export const experimentIdField = z.string().describe('Experiment or eval run identifier');
+
+// ============================================================================
+// Common observability fields (shared across tracing, metrics, logs)
+// ============================================================================
+
+export const scopeField = z
+  .record(z.string(), z.unknown())
+  .describe('Arbitrary package/app version info (e.g., {"core": "1.0.0", "memory": "1.0.0", "gitSha": "abcd1234"})');
+
+export const metadataField = z.record(z.string(), z.unknown()).describe('User-defined metadata for custom filtering');
+
+export const tagsField = z.array(z.string()).describe('Labels for filtering');
+
+/**
+ * Context fields shared across observability signals (metrics, logs).
+ * All fields are nullish — each signal uses them as optional context.
+ */
+export const contextFields = {
+  // Entity identification
+  entityType: entityTypeField.nullish(),
+  entityId: entityIdField.nullish(),
+  entityName: entityNameField.nullish(),
+
+  // Parent entity hierarchy
+  parentEntityType: parentEntityTypeField.nullish(),
+  parentEntityId: parentEntityIdField.nullish(),
+  parentEntityName: parentEntityNameField.nullish(),
+
+  // Root entity hierarchy
+  rootEntityType: rootEntityTypeField.nullish(),
+  rootEntityId: rootEntityIdField.nullish(),
+  rootEntityName: rootEntityNameField.nullish(),
+
+  // Identity & tenancy
+  userId: userIdField.nullish(),
+  organizationId: organizationIdField.nullish(),
+  resourceId: resourceIdField.nullish(),
+
+  // Correlation IDs
+  runId: runIdField.nullish(),
+  sessionId: sessionIdField.nullish(),
+  threadId: threadIdField.nullish(),
+  requestId: requestIdField.nullish(),
+
+  // Deployment context
+  environment: environmentField.nullish(),
+  source: sourceField.nullish(),
+  serviceName: serviceNameField.nullish(),
+  scope: scopeField.nullish(),
+
+  // Experimentation
+  experimentId: experimentIdField.nullish(),
+} as const;
+
+/**
+ * Common filter fields shared across observability signal filters (metrics, logs, scores, feedback).
+ * All fields are optional — each signal extends this with signal-specific filters.
+ */
+export const commonFilterFields = {
+  timestamp: dateRangeSchema.optional().describe('Filter by timestamp range'),
+  traceId: z.string().optional().describe('Filter by trace ID'),
+  spanId: z.string().optional().describe('Filter by span ID'),
+  entityType: entityTypeField.optional(),
+  entityName: entityNameField.optional(),
+  userId: userIdField.optional(),
+  organizationId: organizationIdField.optional(),
+  experimentId: experimentIdField.optional(),
+  serviceName: serviceNameField.optional(),
+  environment: environmentField.optional(),
+} as const;

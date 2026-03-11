@@ -37,23 +37,12 @@ describe('ObservabilityStorage base class', () => {
       );
     });
 
-    it('getMetricHistogram', async () => {
-      await expect(storage.getMetricHistogram({ name: 'test', bucketBoundaries: [0, 100, 500] })).rejects.toThrow(
-        'does not support metric histograms',
-      );
-    });
-
     it('getMetricPercentiles', async () => {
       await expect(
         storage.getMetricPercentiles({ name: 'test', percentiles: [0.5, 0.95], interval: '1h' }),
       ).rejects.toThrow('does not support metric percentiles');
     });
 
-    it('getUsageReport', async () => {
-      await expect(
-        storage.getUsageReport({ name: 'test', groupBy: ['entityType'], aggregation: 'sum' }),
-      ).rejects.toThrow('does not support usage reports');
-    });
   });
 
   describe('discovery methods throw not-implemented', () => {
@@ -89,8 +78,8 @@ describe('ObservabilityStorage base class', () => {
       await expect(storage.getEnvironments({})).rejects.toThrow('does not support environment discovery');
     });
 
-    it('getTraceTags', async () => {
-      await expect(storage.getTraceTags({})).rejects.toThrow('does not support trace tag discovery');
+    it('getTags', async () => {
+      await expect(storage.getTags({})).rejects.toThrow('does not support tag discovery');
     });
   });
 

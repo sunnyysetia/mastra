@@ -15,8 +15,8 @@ import type {
   UpdateVectorParams,
   DeleteVectorsParams,
 } from '@mastra/core/vector';
-import { buildFilterClause } from './filter-builder.js';
-import type { DuckDBVectorConfig, DuckDBVectorFilter } from './types.js';
+import { buildFilterClause } from './filter-builder';
+import type { DuckDBVectorConfig, DuckDBVectorFilter } from './types';
 
 /**
  * DuckDB vector store implementation for Mastra.

@@ -42,7 +42,7 @@ export class Observability extends MastraBase implements ObservabilityEntrypoint
     const validationResult = observabilityRegistryConfigSchema.safeParse(config);
     if (!validationResult.success) {
       const errorMessages = validationResult.error.issues
-        .map(err => `${err.path.join('.') || 'config'}: ${err.message}`)
+        .map((err: { path: (string | number | symbol)[]; message: string }) => `${err.path.join('.') || 'config'}: ${err.message}`)
         .join('; ');
       throw new MastraError({
         id: 'OBSERVABILITY_INVALID_CONFIG',
@@ -62,7 +62,7 @@ export class Observability extends MastraBase implements ObservabilityEntrypoint
           const configValidation = observabilityConfigValueSchema.safeParse(configValue);
           if (!configValidation.success) {
             const errorMessages = configValidation.error.issues
-              .map(err => `${err.path.join('.')}: ${err.message}`)
+              .map((err: { path: (string | number | symbol)[]; message: string }) => `${err.path.join('.')}: ${err.message}`)
               .join('; ');
             throw new MastraError({
               id: 'OBSERVABILITY_INVALID_INSTANCE_CONFIG',

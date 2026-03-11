@@ -21,6 +21,9 @@ export interface ScoreInput {
   /** Experiment identifier for A/B testing or evaluation runs */
   experimentId?: string;
 
+  /** Trace ID of the scoring run itself (for debugging score generation) */
+  scoreTraceId?: string;
+
   /** Additional metadata specific to this score */
   metadata?: Record<string, unknown>;
 }
@@ -58,6 +61,9 @@ export interface ExportedScore {
 
   /** Experiment identifier for A/B testing */
   experimentId?: string;
+
+  /** Trace ID of the scoring run itself (for debugging score generation) */
+  scoreTraceId?: string;
 
   /**
    * User-defined metadata.

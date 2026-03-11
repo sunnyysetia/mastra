@@ -1,12 +1,9 @@
 import { z } from 'zod';
 import {
-  dateRangeSchema,
-  environmentField,
+  commonFilterFields,
   experimentIdField,
-  organizationIdField,
   paginationArgsSchema,
   paginationInfoSchema,
-  serviceNameField,
   sortDirectionSchema,
   userIdField,
 } from '../shared';
@@ -47,7 +44,7 @@ export const feedbackRecordSchema = z
     experimentId: experimentIdField.nullish(),
 
     // User-defined metadata (context fields stored here)
-    metadata: z.record(z.unknown()).nullish().describe('User-defined metadata'),
+    metadata: z.record(z.string(), z.unknown()).nullish().describe('User-defined metadata'),
   })
   .describe('Feedback record as stored in the database');
 
@@ -69,7 +66,7 @@ export const feedbackInputSchema = z
     value: feedbackValueField,
     comment: feedbackCommentField.optional(),
     userId: userIdField.optional(),
-    metadata: z.record(z.unknown()).optional().describe('Additional feedback-specific metadata'),
+    metadata: z.record(z.string(), z.unknown()).optional().describe('Additional feedback-specific metadata'),
     experimentId: experimentIdField.optional(),
   })
   .describe('User-provided feedback input');
@@ -114,30 +111,14 @@ export type BatchCreateFeedbackArgs = z.infer<typeof batchCreateFeedbackArgsSche
 /** Schema for filtering feedback in list queries */
 export const feedbackFilterSchema = z
   .object({
-    // Date range
-    timestamp: dateRangeSchema.optional().describe('Filter by feedback timestamp range'),
+    ...commonFilterFields,
 
-    // Target filters
-    traceId: z.string().optional().describe('Filter by trace ID'),
-    spanId: z.string().optional().describe('Filter by span ID'),
-
-    // Feedback filters
+    // Feedback-specific filters
     feedbackType: z
       .union([z.string(), z.array(z.string())])
       .optional()
       .describe('Filter by feedback type(s)'),
     source: z.string().optional().describe('Filter by feedback source (e.g., user, system, manual)'),
-    experimentId: z.string().optional().describe('Filter by experiment or eval run identifier'),
-
-    // Attribution
-    userId: userIdField.optional(),
-
-    // Multi-tenancy filters
-    organizationId: organizationIdField.optional(),
-
-    // Environment filters
-    serviceName: serviceNameField.optional(),
-    environment: environmentField.optional(),
   })
   .describe('Filters for querying feedback');
 
@@ -163,8 +144,10 @@ export const feedbackOrderBySchema = z
 export const listFeedbackArgsSchema = z
   .object({
     filters: feedbackFilterSchema.optional().describe('Optional filters to apply'),
-    pagination: paginationArgsSchema.default({}).describe('Pagination settings'),
-    orderBy: feedbackOrderBySchema.default({}).describe('Ordering configuration (defaults to timestamp desc)'),
+    pagination: paginationArgsSchema.default({ page: 0, perPage: 10 }).describe('Pagination settings'),
+    orderBy: feedbackOrderBySchema
+      .default({ field: 'timestamp', direction: 'DESC' })
+      .describe('Ordering configuration (defaults to timestamp desc)'),
   })
   .describe('Arguments for listing feedback');
 

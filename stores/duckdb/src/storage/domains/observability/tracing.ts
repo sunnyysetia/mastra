@@ -14,9 +14,9 @@ import type {
   BatchDeleteTracesArgs,
 } from '@mastra/core/storage';
 import { toTraceSpans } from '@mastra/core/storage';
-import type { DuckDBConnection } from '../../db/index.js';
-import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters.js';
-import { v, jsonV, rowToSpanRecord } from './helpers.js';
+import type { DuckDBConnection } from '../../db/index';
+import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters';
+import { v, jsonV, rowToSpanRecord } from './helpers';
 
 // ============================================================================
 // Columns & Reconstruction
@@ -31,7 +31,6 @@ const COLUMNS = [
   'name',
   'spanType',
   'isEvent',
-  'startedAt',
   'endedAt',
   'experimentId',
   'entityType',
@@ -55,6 +54,7 @@ const COLUMNS = [
   'input',
   'output',
   'error',
+  'requestContext',
 ] as const;
 
 const COLUMNS_SQL = COLUMNS.join(', ');
@@ -98,7 +98,8 @@ const SPAN_RECONSTRUCT_SELECT = `
     ${argMaxNonNull('links')},
     ${argMaxNonNull('input')},
     ${argMaxNonNull('output')},
-    ${argMaxNonNull('error')}
+    ${argMaxNonNull('error')},
+    ${argMaxNonNull('requestContext')}
   FROM span_events
 `;
 
@@ -109,23 +110,23 @@ const SPAN_RECONSTRUCT_SELECT = `
 /**
  * A span event row to be inserted into the span_events table.
  *
- * `timestamp` is intentionally absent — it's the event ordering key, computed
- * internally from the eventType:
- *   - 'start'  → startedAt (the span's actual start time)
- *   - 'update' → now       (wall-clock time the update was recorded)
- *   - 'end'    → now       (wall-clock time the end was recorded)
+ * `timestamp` is the event ordering key, computed internally from the eventType:
+ *   - 'start'  → the span's actual start time
+ *   - 'update' → now (wall-clock time the update was recorded)
+ *   - 'end'    → now (wall-clock time the end was recorded)
  *
- * This is distinct from startedAt/endedAt which are the span's logical times.
+ * The reconstruction query derives `startedAt` from
+ * `min(timestamp) FILTER (WHERE eventType = 'start')`.
  */
 interface SpanEventRow {
   eventType: 'start' | 'update' | 'end';
+  timestamp: Date;
   traceId: string;
   spanId: string;
   parentSpanId: string | null;
   name: string | null;
   spanType: string | null;
   isEvent: boolean | null;
-  startedAt: Date | null;
   endedAt: Date | null;
   experimentId: string | null;
   entityType: string | null;
@@ -149,23 +150,19 @@ interface SpanEventRow {
   input: Record<string, unknown> | null;
   output: Record<string, unknown> | null;
   error: Record<string, unknown> | null;
-}
-
-function eventTimestamp(row: SpanEventRow): Date {
-  return row.eventType === 'start' && row.startedAt ? row.startedAt : new Date();
+  requestContext: Record<string, unknown> | null;
 }
 
 function toValuesTuple(row: SpanEventRow): string {
   return [
     v(row.eventType),
-    v(eventTimestamp(row)),
+    v(row.timestamp),
     v(row.traceId),
     v(row.spanId),
     v(row.parentSpanId),
     v(row.name),
     v(row.spanType),
     v(row.isEvent),
-    v(row.startedAt),
     v(row.endedAt),
     v(row.experimentId),
     v(row.entityType),
@@ -189,6 +186,7 @@ function toValuesTuple(row: SpanEventRow): string {
     jsonV(row.input),
     jsonV(row.output),
     jsonV(row.error),
+    jsonV(row.requestContext),
   ].join(', ');
 }
 
@@ -205,13 +203,13 @@ async function insertSpanEvents(db: DuckDBConnection, rows: SpanEventRow[]): Pro
 function createSpanRow(s: CreateSpanArgs['span']): SpanEventRow {
   return {
     eventType: 'start',
+    timestamp: s.startedAt,
     traceId: s.traceId,
     spanId: s.spanId,
     parentSpanId: s.parentSpanId ?? null,
     name: s.name,
     spanType: s.spanType,
     isEvent: s.isEvent,
-    startedAt: s.startedAt,
     endedAt: s.endedAt ?? null,
     experimentId: s.experimentId ?? null,
     entityType: s.entityType ?? null,
@@ -235,6 +233,7 @@ function createSpanRow(s: CreateSpanArgs['span']): SpanEventRow {
     input: (s.input as Record<string, unknown>) ?? null,
     output: (s.output as Record<string, unknown>) ?? null,
     error: (s.error as Record<string, unknown>) ?? null,
+    requestContext: (s.requestContext as Record<string, unknown>) ?? null,
   };
 }
 
@@ -242,13 +241,13 @@ function updateSpanRow(args: UpdateSpanArgs): SpanEventRow {
   const u = args.updates;
   return {
     eventType: u.endedAt ? 'end' : 'update',
+    timestamp: new Date(),
     traceId: args.traceId,
     spanId: args.spanId,
     parentSpanId: null,
     name: u.name ?? null,
     spanType: u.spanType ?? null,
     isEvent: u.isEvent ?? null,
-    startedAt: null,
     endedAt: u.endedAt ?? null,
     experimentId: null,
     entityType: null,
@@ -272,6 +271,7 @@ function updateSpanRow(args: UpdateSpanArgs): SpanEventRow {
     input: (u.input as Record<string, unknown>) ?? null,
     output: (u.output as Record<string, unknown>) ?? null,
     error: (u.error as Record<string, unknown>) ?? null,
+    requestContext: null,
   };
 }
 
@@ -335,9 +335,9 @@ export async function getTrace(db: DuckDBConnection, args: GetTraceArgs): Promis
 
 export async function listTraces(db: DuckDBConnection, args: ListTracesArgs): Promise<ListTracesResponse> {
   const filters = args.filters ?? {};
-  const page = args.pagination?.page ?? 0;
-  const perPage = args.pagination?.perPage ?? 10;
-  const orderBy = { field: args.orderBy?.field ?? 'startedAt', direction: args.orderBy?.direction ?? 'DESC' };
+  const page = Number(args.pagination?.page ?? 0);
+  const perPage = Number(args.pagination?.perPage ?? 10);
+  const orderBy = { field: args.orderBy?.field ?? 'startedAt', direction: args.orderBy?.direction ?? 'DESC' } as const;
 
   const { clause: filterClause, params: filterParams } = buildWhereClause(filters as Record<string, unknown>);
   const orderByClause = buildOrderByClause(orderBy);

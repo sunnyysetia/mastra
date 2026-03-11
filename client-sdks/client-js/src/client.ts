@@ -1,7 +1,45 @@
 import type { ListScoresResponse } from '@mastra/core/evals';
 import type { ServerDetailInfo } from '@mastra/core/mcp';
 import type { RequestContext } from '@mastra/core/request-context';
-import type { PaginationInfo, TraceRecord, ListTracesArgs, ListTracesResponse } from '@mastra/core/storage';
+import type {
+  PaginationInfo,
+  TraceRecord,
+  ListTracesArgs,
+  ListTracesResponse,
+  // Logs
+  ListLogsArgs,
+  ListLogsResponse,
+  // Scores (observability)
+  ListScoresArgs as ObsListScoresArgs,
+  ListScoresResponse as ObsListScoresResponse,
+  CreateScoreRecord,
+  // Feedback
+  ListFeedbackArgs,
+  ListFeedbackResponse,
+  CreateFeedbackRecord,
+  // Metrics OLAP
+  GetMetricAggregateArgs,
+  GetMetricAggregateResponse,
+  GetMetricBreakdownArgs,
+  GetMetricBreakdownResponse,
+  GetMetricTimeSeriesArgs,
+  GetMetricTimeSeriesResponse,
+  GetMetricPercentilesArgs,
+  GetMetricPercentilesResponse,
+  // Discovery
+  GetMetricNamesArgs,
+  GetMetricNamesResponse,
+  GetMetricLabelKeysResponse,
+  GetLabelValuesArgs,
+  GetLabelValuesResponse,
+  GetEntityTypesResponse,
+  GetEntityNamesArgs,
+  GetEntityNamesResponse,
+  GetServiceNamesResponse,
+  GetEnvironmentsResponse,
+  GetTagsArgs,
+  GetTagsResponse,
+} from '@mastra/core/storage';
 import type { WorkflowInfo } from '@mastra/core/workflows';
 import {
   Agent,
@@ -846,6 +884,94 @@ export class MastraClient extends BaseResource {
     targets: Array<{ traceId: string; spanId?: string }>;
   }): Promise<{ status: string; message: string }> {
     return this.observability.score(params);
+  }
+
+  // --------------------------------------------------------------------------
+  // Logs (observability storage)
+  // --------------------------------------------------------------------------
+
+  listObsLogs(params: ListLogsArgs = {}): Promise<ListLogsResponse> {
+    return this.observability.listLogs(params);
+  }
+
+  // --------------------------------------------------------------------------
+  // Scores (observability storage)
+  // --------------------------------------------------------------------------
+
+  listObsScores(params: ObsListScoresArgs = {}): Promise<ObsListScoresResponse> {
+    return this.observability.listObsScores(params);
+  }
+
+  createObsScore(score: CreateScoreRecord): Promise<{ success: boolean }> {
+    return this.observability.createScore(score);
+  }
+
+  // --------------------------------------------------------------------------
+  // Feedback
+  // --------------------------------------------------------------------------
+
+  listFeedback(params: ListFeedbackArgs = {}): Promise<ListFeedbackResponse> {
+    return this.observability.listFeedback(params);
+  }
+
+  createFeedback(feedback: CreateFeedbackRecord): Promise<{ success: boolean }> {
+    return this.observability.createFeedback(feedback);
+  }
+
+  // --------------------------------------------------------------------------
+  // Metrics OLAP
+  // --------------------------------------------------------------------------
+
+  getMetricAggregate(params: GetMetricAggregateArgs): Promise<GetMetricAggregateResponse> {
+    return this.observability.getMetricAggregate(params);
+  }
+
+  getMetricBreakdown(params: GetMetricBreakdownArgs): Promise<GetMetricBreakdownResponse> {
+    return this.observability.getMetricBreakdown(params);
+  }
+
+  getMetricTimeSeries(params: GetMetricTimeSeriesArgs): Promise<GetMetricTimeSeriesResponse> {
+    return this.observability.getMetricTimeSeries(params);
+  }
+
+  getMetricPercentiles(params: GetMetricPercentilesArgs): Promise<GetMetricPercentilesResponse> {
+    return this.observability.getMetricPercentiles(params);
+  }
+
+  // --------------------------------------------------------------------------
+  // Discovery
+  // --------------------------------------------------------------------------
+
+  getMetricNames(params: GetMetricNamesArgs = {}): Promise<GetMetricNamesResponse> {
+    return this.observability.getMetricNames(params);
+  }
+
+  getMetricLabelKeys(metricName: string): Promise<GetMetricLabelKeysResponse> {
+    return this.observability.getMetricLabelKeys(metricName);
+  }
+
+  getLabelValues(params: GetLabelValuesArgs): Promise<GetLabelValuesResponse> {
+    return this.observability.getLabelValues(params);
+  }
+
+  getEntityTypes(): Promise<GetEntityTypesResponse> {
+    return this.observability.getEntityTypes();
+  }
+
+  getEntityNames(params: GetEntityNamesArgs = {}): Promise<GetEntityNamesResponse> {
+    return this.observability.getEntityNames(params);
+  }
+
+  getServiceNames(): Promise<GetServiceNamesResponse> {
+    return this.observability.getServiceNames();
+  }
+
+  getEnvironments(): Promise<GetEnvironmentsResponse> {
+    return this.observability.getEnvironments();
+  }
+
+  getTags(params: GetTagsArgs = {}): Promise<GetTagsResponse> {
+    return this.observability.getTags(params);
   }
 
   // ============================================================================

@@ -1,29 +1,22 @@
 import { z } from 'zod';
 import {
-  dateRangeSchema,
-  entityIdField,
-  entityNameField,
-  entityTypeField,
-  environmentField,
-  experimentIdField,
-  organizationIdField,
+  commonFilterFields,
+  contextFields,
+  metadataField,
   paginationArgsSchema,
   paginationInfoSchema,
-  parentEntityIdField,
   parentEntityNameField,
   parentEntityTypeField,
   requestIdField,
   resourceIdField,
-  rootEntityIdField,
   rootEntityNameField,
   rootEntityTypeField,
   runIdField,
-  serviceNameField,
   sessionIdField,
   sortDirectionSchema,
   sourceField,
+  tagsField,
   threadIdField,
-  userIdField,
 } from '../shared';
 
 // ============================================================================
@@ -34,53 +27,7 @@ import {
 export const logLevelSchema = z.enum(['debug', 'info', 'warn', 'error', 'fatal']);
 
 const messageField = z.string().describe('Log message');
-const logDataField = z.record(z.unknown()).describe('Structured data attached to the log');
-const logTagsField = z.array(z.string()).describe('Labels for filtering logs');
-const metadataField = z.record(z.unknown()).describe('User-defined metadata for custom filtering');
-const scopeField = z
-  .record(z.unknown())
-  .describe('Arbitrary package/app version info (e.g., {"core": "1.0.0", "memory": "1.0.0", "gitSha": "abcd1234"})');
-
-// ============================================================================
-// Context Fields (same as tracing — first-class for filtering)
-// ============================================================================
-
-const contextFields = {
-  // Entity identification
-  entityType: entityTypeField.nullish(),
-  entityId: entityIdField.nullish(),
-  entityName: entityNameField.nullish(),
-
-  // Parent entity hierarchy
-  parentEntityType: parentEntityTypeField.nullish(),
-  parentEntityId: parentEntityIdField.nullish(),
-  parentEntityName: parentEntityNameField.nullish(),
-
-  // Root entity hierarchy
-  rootEntityType: rootEntityTypeField.nullish(),
-  rootEntityId: rootEntityIdField.nullish(),
-  rootEntityName: rootEntityNameField.nullish(),
-
-  // Identity & tenancy
-  userId: userIdField.nullish(),
-  organizationId: organizationIdField.nullish(),
-  resourceId: resourceIdField.nullish(),
-
-  // Correlation IDs
-  runId: runIdField.nullish(),
-  sessionId: sessionIdField.nullish(),
-  threadId: threadIdField.nullish(),
-  requestId: requestIdField.nullish(),
-
-  // Deployment context
-  environment: environmentField.nullish(),
-  source: sourceField.nullish(),
-  serviceName: serviceNameField.nullish(),
-  scope: scopeField.nullish(),
-
-  // Experimentation
-  experimentId: experimentIdField.nullish(),
-} as const;
+const logDataField = z.record(z.string(), z.unknown()).describe('Structured data attached to the log');
 
 // ============================================================================
 // LogRecord Schema (Storage Format)
@@ -105,7 +52,7 @@ export const logRecordSchema = z
     ...contextFields,
 
     // Filtering
-    tags: logTagsField.nullish(),
+    tags: tagsField.nullish(),
     metadata: metadataField.nullish(),
   })
   .describe('Log record as stored in the database');
@@ -126,7 +73,7 @@ export const logRecordInputSchema = z
     level: logLevelSchema,
     message: messageField,
     data: logDataField.optional(),
-    tags: logTagsField.optional(),
+    tags: tagsField.optional(),
   })
   .describe('User-provided log input');
 
@@ -160,26 +107,19 @@ export type BatchCreateLogsArgs = z.infer<typeof batchCreateLogsArgsSchema>;
 /** Schema for filtering logs in list queries */
 export const logsFilterSchema = z
   .object({
-    // Date range
-    timestamp: dateRangeSchema.optional().describe('Filter by log timestamp range'),
+    ...commonFilterFields,
 
-    // Level filtering
+    // Log-specific filters
     level: z
       .union([logLevelSchema, z.array(logLevelSchema)])
       .optional()
       .describe('Filter by log level(s)'),
 
-    // Correlation filters
-    traceId: z.string().optional().describe('Filter by trace ID'),
-    spanId: z.string().optional().describe('Filter by span ID'),
+    // Extended correlation filters
     runId: runIdField.optional(),
     sessionId: sessionIdField.optional(),
     threadId: threadIdField.optional(),
     requestId: requestIdField.optional(),
-
-    // Entity filters
-    entityType: entityTypeField.optional(),
-    entityName: entityNameField.optional(),
 
     // Parent/root entity filters
     parentEntityType: parentEntityTypeField.optional(),
@@ -187,17 +127,8 @@ export const logsFilterSchema = z
     rootEntityType: rootEntityTypeField.optional(),
     rootEntityName: rootEntityNameField.optional(),
 
-    // Experimentation
-    experimentId: experimentIdField.optional(),
-
     // Multi-tenancy filters
-    userId: userIdField.optional(),
-    organizationId: organizationIdField.optional(),
     resourceId: resourceIdField.optional(),
-
-    // Environment filters
-    serviceName: serviceNameField.optional(),
-    environment: environmentField.optional(),
     source: sourceField.optional(),
 
     // Content filters
@@ -229,8 +160,10 @@ export const logsOrderBySchema = z
 export const listLogsArgsSchema = z
   .object({
     filters: logsFilterSchema.optional().describe('Optional filters to apply'),
-    pagination: paginationArgsSchema.default({}).describe('Pagination settings'),
-    orderBy: logsOrderBySchema.default({}).describe('Ordering configuration (defaults to timestamp desc)'),
+    pagination: paginationArgsSchema.default({ page: 0, perPage: 10 }).describe('Pagination settings'),
+    orderBy: logsOrderBySchema
+      .default({ field: 'timestamp', direction: 'DESC' })
+      .describe('Ordering configuration (defaults to timestamp desc)'),
   })
   .describe('Arguments for listing logs');
 

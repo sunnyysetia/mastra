@@ -6,12 +6,8 @@ import type {
   GetMetricBreakdownResponse,
   GetMetricTimeSeriesArgs,
   GetMetricTimeSeriesResponse,
-  GetMetricHistogramArgs,
-  GetMetricHistogramResponse,
   GetMetricPercentilesArgs,
   GetMetricPercentilesResponse,
-  GetUsageReportArgs,
-  GetUsageReportResponse,
   GetMetricNamesArgs,
   GetMetricNamesResponse,
   GetMetricLabelKeysArgs,
@@ -21,9 +17,9 @@ import type {
   AggregationType,
   AggregationInterval,
 } from '@mastra/core/storage';
-import type { DuckDBConnection } from '../../db/index.js';
-import { buildWhereClause } from './filters.js';
-import { v, jsonV } from './helpers.js';
+import type { DuckDBConnection } from '../../db/index';
+import { buildWhereClause } from './filters';
+import { v, jsonV } from './helpers';
 
 // ============================================================================
 // Helpers
@@ -324,59 +320,6 @@ export async function getMetricTimeSeries(
   };
 }
 
-export async function getMetricHistogram(
-  db: DuckDBConnection,
-  args: GetMetricHistogramArgs,
-): Promise<GetMetricHistogramResponse> {
-  const { clause: filterClause, params: filterParams } = buildWhereClause(
-    args.filters as Record<string, unknown> | undefined,
-  );
-
-  const allConditions = [`name = ?`];
-  const allParams: unknown[] = [args.name];
-  if (filterClause) {
-    allConditions.push(filterClause.replace('WHERE ', ''));
-    allParams.push(...filterParams);
-  }
-
-  const whereClause = `WHERE ${allConditions.join(' AND ')}`;
-
-  const boundaries = args.bucketBoundaries;
-  const bucketCount = boundaries.length + 1;
-
-  const caseExpr = boundaries
-    .map((b, i) => {
-      if (i === 0) return `WHEN value < ${b} THEN 0`;
-      return `WHEN value < ${b} THEN ${i}`;
-    })
-    .join(' ');
-  const bucketExpr = `CASE ${caseExpr} ELSE ${boundaries.length} END`;
-
-  const sql = `
-    SELECT ${bucketExpr} as bucket, COUNT(*) as cnt, SUM(value) as total_sum, COUNT(*) as total_count
-    FROM metric_events ${whereClause}
-    GROUP BY bucket
-    ORDER BY bucket
-  `;
-  const rows = await db.query(sql, allParams);
-
-  const counts = new Array(bucketCount).fill(0);
-
-  for (const row of rows) {
-    const r = row as Record<string, unknown>;
-    const bucketIdx = Number(r.bucket ?? 0);
-    const cnt = Number(r.cnt ?? 0);
-    counts[bucketIdx] = cnt;
-  }
-
-  const sumSql = `SELECT SUM(value) as s, COUNT(*) as c FROM metric_events ${whereClause}`;
-  const sumResult = await db.query<{ s: number; c: number }>(sumSql, allParams);
-  const sum = Number(sumResult[0]?.s ?? 0);
-  const count = Number(sumResult[0]?.c ?? 0);
-
-  return { boundaries, counts, sum, count };
-}
-
 export async function getMetricPercentiles(
   db: DuckDBConnection,
   args: GetMetricPercentilesArgs,
@@ -419,10 +362,6 @@ export async function getMetricPercentiles(
   }
 
   return { series };
-}
-
-export async function getUsageReport(db: DuckDBConnection, args: GetUsageReportArgs): Promise<GetUsageReportResponse> {
-  return getMetricBreakdown(db, args);
 }
 
 // ============================================================================

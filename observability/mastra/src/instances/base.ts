@@ -431,7 +431,6 @@ export abstract class BaseObservabilityInstance extends MastraBase implements Ob
     return new MetricsContextImpl({
       labels: Object.keys(labels).length > 0 ? labels : undefined,
       observabilityBus: this.observabilityBus,
-      cardinalityFilter: this.cardinalityFilter,
     });
   }
 
@@ -671,7 +670,7 @@ export abstract class BaseObservabilityInstance extends MastraBase implements Ob
    *
    * The bus routes the event to each registered exporter's and bridge's
    * onTracingEvent handler and triggers auto-extracted metrics (e.g.,
-   * mastra_agent_runs_started, mastra_model_duration_ms).
+   * mastra_agent_duration_ms, mastra_model_duration_ms).
    */
   private emitTracingEvent(event: TracingEvent): void {
     this.observabilityBus.emit(event);

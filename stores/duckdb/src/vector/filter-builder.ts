@@ -1,4 +1,4 @@
-import type { DuckDBVectorFilter } from './types.js';
+import type { DuckDBVectorFilter } from './types';
 
 export interface FilterResult {
   clause: string;

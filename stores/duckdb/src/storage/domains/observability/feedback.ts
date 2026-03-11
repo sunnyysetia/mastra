@@ -1,7 +1,12 @@
-import type { CreateFeedbackArgs, ListFeedbackArgs, ListFeedbackResponse } from '@mastra/core/storage';
-import type { DuckDBConnection } from '../../db/index.js';
-import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters.js';
-import { v, jsonV, toDate, parseJson } from './helpers.js';
+import type {
+  BatchCreateFeedbackArgs,
+  CreateFeedbackArgs,
+  ListFeedbackArgs,
+  ListFeedbackResponse,
+} from '@mastra/core/storage';
+import type { DuckDBConnection } from '../../db/index';
+import { buildWhereClause, buildOrderByClause, buildPaginationClause } from './filters';
+import { v, jsonV, toDate, parseJson } from './helpers';
 
 export async function createFeedback(db: DuckDBConnection, args: CreateFeedbackArgs): Promise<void> {
   const f = args.feedback;
@@ -21,11 +26,35 @@ export async function createFeedback(db: DuckDBConnection, args: CreateFeedbackA
   );
 }
 
+export async function batchCreateFeedback(db: DuckDBConnection, args: BatchCreateFeedbackArgs): Promise<void> {
+  if (args.feedbacks.length === 0) return;
+
+  const tuples = args.feedbacks.map(
+    f =>
+      `(${[
+        v(f.timestamp),
+        v(f.traceId),
+        v(f.spanId ?? null),
+        v(f.source),
+        v(f.feedbackType),
+        v(String(f.value)),
+        v(f.comment ?? null),
+        v(f.experimentId ?? null),
+        jsonV(f.metadata),
+      ].join(', ')})`,
+  );
+
+  await db.execute(
+    `INSERT INTO feedback_events (timestamp, traceId, spanId, source, feedbackType, value, comment, experimentId, metadata)
+     VALUES ${tuples.join(',\n       ')}`,
+  );
+}
+
 export async function listFeedback(db: DuckDBConnection, args: ListFeedbackArgs): Promise<ListFeedbackResponse> {
   const filters = args.filters ?? {};
-  const page = args.pagination?.page ?? 0;
-  const perPage = args.pagination?.perPage ?? 10;
-  const orderBy = { field: args.orderBy?.field ?? 'timestamp', direction: args.orderBy?.direction ?? 'DESC' };
+  const page = Number(args.pagination?.page ?? 0);
+  const perPage = Number(args.pagination?.perPage ?? 10);
+  const orderBy = { field: args.orderBy?.field ?? 'timestamp', direction: args.orderBy?.direction ?? 'DESC' } as const;
 
   const { clause: filterClause, params: filterParams } = buildWhereClause(filters as Record<string, unknown>);
   const orderByClause = buildOrderByClause(orderBy);

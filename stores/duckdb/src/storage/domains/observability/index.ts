@@ -18,9 +18,11 @@ import type {
   ListLogsResponse,
   BatchCreateMetricsArgs,
   CreateScoreArgs,
+  BatchCreateScoresArgs,
   ListScoresArgs,
   ListScoresResponse,
   CreateFeedbackArgs,
+  BatchCreateFeedbackArgs,
   ListFeedbackArgs,
   ListFeedbackResponse,
   GetMetricAggregateArgs,
@@ -29,12 +31,8 @@ import type {
   GetMetricBreakdownResponse,
   GetMetricTimeSeriesArgs,
   GetMetricTimeSeriesResponse,
-  GetMetricHistogramArgs,
-  GetMetricHistogramResponse,
   GetMetricPercentilesArgs,
   GetMetricPercentilesResponse,
-  GetUsageReportArgs,
-  GetUsageReportResponse,
   GetMetricNamesArgs,
   GetMetricNamesResponse,
   GetMetricLabelKeysArgs,
@@ -49,18 +47,18 @@ import type {
   GetServiceNamesResponse,
   GetEnvironmentsArgs,
   GetEnvironmentsResponse,
-  GetTraceTagsArgs,
-  GetTraceTagsResponse,
+  GetTagsArgs,
+  GetTagsResponse,
   TracingStorageStrategy,
 } from '@mastra/core/storage';
-import type { DuckDBConnection } from '../../db/index.js';
-import { ALL_DDL } from './ddl.js';
-import * as discoveryOps from './discovery.js';
-import * as feedbackOps from './feedback.js';
-import * as logOps from './logs.js';
-import * as metricOps from './metrics.js';
-import * as scoreOps from './scores.js';
-import * as tracingOps from './tracing.js';
+import type { DuckDBConnection } from '../../db/index';
+import { ALL_DDL } from './ddl';
+import * as discoveryOps from './discovery';
+import * as feedbackOps from './feedback';
+import * as logOps from './logs';
+import * as metricOps from './metrics';
+import * as scoreOps from './scores';
+import * as tracingOps from './tracing';
 
 export interface ObservabilityDuckDBConfig {
   db: DuckDBConnection;
@@ -146,16 +144,9 @@ export class ObservabilityStorageDuckDB extends ObservabilityStorage {
   async getMetricTimeSeries(args: GetMetricTimeSeriesArgs): Promise<GetMetricTimeSeriesResponse> {
     return metricOps.getMetricTimeSeries(this.db, args);
   }
-  async getMetricHistogram(args: GetMetricHistogramArgs): Promise<GetMetricHistogramResponse> {
-    return metricOps.getMetricHistogram(this.db, args);
-  }
   async getMetricPercentiles(args: GetMetricPercentilesArgs): Promise<GetMetricPercentilesResponse> {
     return metricOps.getMetricPercentiles(this.db, args);
   }
-  async getUsageReport(args: GetUsageReportArgs): Promise<GetUsageReportResponse> {
-    return metricOps.getUsageReport(this.db, args);
-  }
-
   // Metric Discovery
   async getMetricNames(args: GetMetricNamesArgs): Promise<GetMetricNamesResponse> {
     return metricOps.getMetricNames(this.db, args);
@@ -180,13 +171,16 @@ export class ObservabilityStorageDuckDB extends ObservabilityStorage {
   async getEnvironments(args: GetEnvironmentsArgs): Promise<GetEnvironmentsResponse> {
     return discoveryOps.getEnvironments(this.db, args);
   }
-  async getTraceTags(args: GetTraceTagsArgs): Promise<GetTraceTagsResponse> {
-    return discoveryOps.getTraceTags(this.db, args);
+  async getTags(args: GetTagsArgs): Promise<GetTagsResponse> {
+    return discoveryOps.getTags(this.db, args);
   }
 
   // Scores
   async createScore(args: CreateScoreArgs): Promise<void> {
     return scoreOps.createScore(this.db, args);
+  }
+  async batchCreateScores(args: BatchCreateScoresArgs): Promise<void> {
+    return scoreOps.batchCreateScores(this.db, args);
   }
   async listScores(args: ListScoresArgs): Promise<ListScoresResponse> {
     return scoreOps.listScores(this.db, args);
@@ -195,6 +189,9 @@ export class ObservabilityStorageDuckDB extends ObservabilityStorage {
   // Feedback
   async createFeedback(args: CreateFeedbackArgs): Promise<void> {
     return feedbackOps.createFeedback(this.db, args);
+  }
+  async batchCreateFeedback(args: BatchCreateFeedbackArgs): Promise<void> {
+    return feedbackOps.batchCreateFeedback(this.db, args);
   }
   async listFeedback(args: ListFeedbackArgs): Promise<ListFeedbackResponse> {
     return feedbackOps.listFeedback(this.db, args);
